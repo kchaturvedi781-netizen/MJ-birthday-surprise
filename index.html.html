@@ -119,7 +119,8 @@ footer{font-size:11px;letter-spacing:3px;color:#a8c9ff;margin-top:25px}
  display:none;
  position:relative;
  z-index:3;
- font-size:150px;
+ font-size:clamp(180px, 38vw, 260px);
+ line-height:1;
  text-align:center;
  width:100%;
  margin:0 auto;
@@ -131,8 +132,7 @@ footer{font-size:11px;letter-spacing:3px;color:#a8c9ff;margin-top:25px}
  justify-content:center;
  align-items:center;
  width:100%;
-}
-.gold-message{
+}.gold-message{
  display:none;position:relative;z-index:3;
  color:#f5d47e;font-size:clamp(20px,5vw,30px);
  text-shadow:0 0 18px #e6ad42;margin-top:15px;
@@ -196,11 +196,12 @@ footer{font-size:11px;letter-spacing:3px;color:#a8c9ff;margin-top:25px}
   <small>Choose any available voice on this laptop. You can preview different voices before deciding.</small>
  </div>
 
- <div id="bouquet" class="bouquet">💐✨🌷✨💐</div>
+ <div id="bouquet" class="bouquet">💐</div>
  <div id="goldMessage" class="gold-message">Made with love, just for you, MJ ❤️</div>
 </section>
 
 <script>
+
 const letterText = `Dear MJ.
 
 Happy Birthday to someone who makes even the simplest moments feel special.
@@ -216,6 +217,7 @@ With all my love.
 From your Peter Parker to MJ.
 
 I love you.`;
+
 let availableVoices = [];
 let chosenVoice = null;
 let finished = false;
@@ -225,14 +227,15 @@ function openSurprise(){
  document.getElementById("page2").classList.add("active");
 }
 
-{
 function loadVoices(){
+ if(!("speechSynthesis" in window)) return;
+
  availableVoices = speechSynthesis.getVoices();
 
  const select = document.getElementById("voiceSelect");
- select.innerHTML = "";
+ if(!select) return;
 
- if(!availableVoices.length) return;
+ select.innerHTML = "";
 
  availableVoices.forEach((voice,index)=>{
   const option = document.createElement("option");
@@ -241,35 +244,27 @@ function loadVoices(){
   select.appendChild(option);
  });
 
- let georgeIndex = availableVoices.findIndex(v =>
+ let preferred = availableVoices.findIndex(v =>
   v.name.includes("Microsoft George") &&
   v.lang.toLowerCase() === "en-gb"
  );
 
- if(georgeIndex >= 0){
-  select.value = georgeIndex;
-  chosenVoice = availableVoices[georgeIndex];
- }else{
-  chosenVoice = null;
- }
-}
- availableVoices.forEach((voice,index)=>{
-  const option = document.createElement("option");
-  option.value = index;
-  option.textContent = voice.name + " (" + voice.lang + ")";
-  select.appendChild(option);
- });
-
- // Select a likely English voice as the initial option.
- let preferred = availableVoices.findIndex(v =>
-  v.lang.toLowerCase().startsWith("en") &&
-  /female|woman|zira|susan|aria|samantha/i.test(v.name)
- );
  if(preferred < 0){
-  preferred = availableVoices.findIndex(v => v.lang.toLowerCase().startsWith("en"));
+  preferred = availableVoices.findIndex(v =>
+   v.lang.toLowerCase() === "en-gb"
+  );
  }
- if(preferred >= 0) select.value = preferred;
- chosenVoice = availableVoices[select.value] || availableVoices[0];
+
+ if(preferred < 0){
+  preferred = availableVoices.findIndex(v =>
+   v.lang.toLowerCase().startsWith("en")
+  );
+ }
+
+ if(preferred >= 0){
+  select.value = String(preferred);
+  chosenVoice = availableVoices[preferred];
+ }
 }
 
 if("speechSynthesis" in window){
@@ -277,29 +272,36 @@ if("speechSynthesis" in window){
  speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-document.getElementById("voiceSelect").addEventListener("change",function(){
- chosenVoice = availableVoices[Number(this.value)] || null;
-});
-
 function speak(text,onEnd){
  if(!("speechSynthesis" in window)){
-  alert("This browser does not support voice reading. Please open this page in Microsoft Edge.");
+  if(onEnd) onEnd();
   return;
  }
+
  speechSynthesis.cancel();
+
  const utterance = new SpeechSynthesisUtterance(text);
- chosenVoice = availableVoices[Number(document.getElementById("voiceSelect").value)] || chosenVoice;
+
+ const select = document.getElementById("voiceSelect");
+ if(select){
+  chosenVoice = availableVoices[Number(select.value)] || chosenVoice;
+ }
+
  if(chosenVoice) utterance.voice = chosenVoice;
+
  utterance.rate = 0.88;
  utterance.pitch = 1;
  utterance.volume = 1;
- if(onEnd) utterance.onend = onEnd;
+
+ if(onEnd){
+  utterance.onend = onEnd;
+  utterance.onerror = onEnd;
+ }
+
  speechSynthesis.speak(utterance);
 }
 
 function previewVoice(){
- const select = document.getElementById("voiceSelect");
- chosenVoice = availableVoices[Number(select.value)] || null;
  speak("Hello MJ. Happy Birthday! This is a little birthday message, made just for you.");
 }
 
@@ -315,6 +317,7 @@ function openLetter(){
 
  if(envelope.classList.contains("open")) return;
 
+ finished = false;
  envelope.classList.add("open");
 
  setTimeout(()=>{
@@ -335,6 +338,7 @@ function openLetter(){
 
  },1300);
 }
+
 function finishLetter(){
  if(finished) return;
  finished = true;
@@ -348,6 +352,5 @@ function finishLetter(){
  },1800);
 }
 </script>
-
 </body>
 </html>
